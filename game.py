@@ -6,8 +6,10 @@ WINS = [(0, 1, 2), (3, 4, 5), (6, 7, 8),
         (0, 4, 8), (2, 4, 6)]
 
 board = [""] * 9
+player = "X"
 game_over = False
-scores = {"You": 0, "Computer": 0, "Draws": 0}
+vs_computer = True
+scores = {"X": 0, "O": 0, "Draws": 0}
 
 def cell(spot):
     return document.getElementById(str(spot))
@@ -15,9 +17,16 @@ def cell(spot):
 def show_message(text):
     document.getElementById("message").innerText = text
 
+def name(mark):
+    if not vs_computer:
+        return "Player " + mark
+    if mark == "X":
+        return "You"
+    return "Computer"
+
 def show_score():
-    text = "You: " + str(scores["You"])
-    text += " | Computer: " + str(scores["Computer"])
+    text = name("X") + ": " + str(scores["X"])
+    text += " | " + name("O") + ": " + str(scores["O"])
     text += " | Draws: " + str(scores["Draws"])
     document.getElementById("score").innerText = text
 
@@ -55,15 +64,15 @@ def computer_spot():
         spot = random.choice(empty_spots())  # 3. pick any
     return spot
 
-def check_end(mark, name):
+def check_end(mark):
     global game_over
     line = winning_line(mark)
 
     if line:
         for spot in line:
             cell(spot).style.background = "#ffd166"
-        scores[name] += 1
-        show_message("Winner: " + name)
+        scores[mark] += 1
+        show_message("Winner: " + name(mark))
     elif not empty_spots():
         scores["Draws"] += 1
         show_message("It's a draw!")
@@ -74,27 +83,56 @@ def check_end(mark, name):
     show_score()
     return True
 
+def new_board():
+    global player, game_over
+    for i in range(9):
+        board[i] = ""
+        cell(i).innerText = ""
+        cell(i).style.background = ""
+    player = "X"
+    game_over = False
+    show_message(name("X") + " to move (X)")
+
 @when("click", ".cell")
 def make_move(event):
+    global player
     spot = int(event.target.id)
 
     if game_over or board[spot] != "":
         return
 
-    place(spot, "X")
-    if not check_end("X", "You"):
+    place(spot, player)
+    if check_end(player):
+        return
+
+    if vs_computer:
         place(computer_spot(), "O")
-        check_end("O", "Computer")
+        check_end("O")
+    else:
+        if player == "X":
+            player = "O"
+        else:
+            player = "X"
+        show_message(name(player) + " to move (" + player + ")")
 
 @when("click", "#restart")
 def restart(event):
-    global game_over
-    for i in range(9):
-        board[i] = ""
-        cell(i).innerText = ""
-        cell(i).style.background = ""
-    game_over = False
-    show_message("Your turn")
+    new_board()
+
+@when("click", "#mode")
+def change_mode(event):
+    global vs_computer
+    vs_computer = not vs_computer
+    for key in scores:
+        scores[key] = 0
+
+    if vs_computer:
+        event.target.innerText = "Switch to 2 players"
+    else:
+        event.target.innerText = "Switch to computer"
+
+    show_score()
+    new_board()
 
 show_score()
-show_message("Your turn")
+new_board()
